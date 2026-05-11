@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>أكاديمية بيشوي ميلاد | تعلم البرمجة</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- NOTIFICATION PANEL -->
+<div id="notification-panel" class="notification-panel hidden">
+  <div class="notif-header">
+    <span>🤖 المشرف الذكي</span>
+    <button onclick="closeNotif()">✕</button>
+  </div>
+  <div class="notif-body" id="notif-body"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- NAV -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="brand-icon">⟨/⟩</span>
+    <div>
+      <span class="brand-name">Beshoy Milad</span>
+      <span class="brand-sub">Academy</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">الرئيسية</a>
+    <a href="playground.html" class="nav-link">🧪 Playground</a>
+    <button class="notif-btn" onclick="toggleAIPanel()">
+      <span class="notif-dot" id="notif-dot"></span>
+      🔔 المشرف AI
+    </button>
+  </div>
+  <div class="progress-badge">
+    <span id="total-progress-text">تقدمك الكلي: 0%</span>
+    <div class="progress-mini">
+      <div class="progress-mini-fill" id="total-progress-bar"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge">🚀 رحلة تعلم الـ Frontend</div>
+    <h1>تعلم البرمجة<br/><span class="hero-accent">خطوة بخطوة</span></h1>
+    <p>دورات شاملة في HTML وCSS وJavaScript مع مشرف ذكي يتابع تطورك</p>
+    <p class="hero-sub">by <strong>Beshoy Milad</strong></p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num" id="stat-html">0</span><span>درس HTML</span></div>
+      <div class="stat"><span class="stat-num" id="stat-css">0</span><span>درس CSS</span></div>
+      <div class="stat"><span class="stat-num" id="stat-js">0</span><span>درس JS</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="code-window">
+      <div class="code-win-header"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-right:auto;font-size:0.7rem;opacity:0.5">index.html</span></div>
+      <pre class="code-win-body"><span class="ct">&lt;!DOCTYPE</span> <span class="cv">html</span><span class="ct">&gt;</span>
+<span class="ct">&lt;html&gt;</span>
+  <span class="ct">&lt;head&gt;</span>
+    <span class="ct">&lt;title&gt;</span><span class="cs">Beshoy Academy</span><span class="ct">&lt;/title&gt;</span>
+  <span class="ct">&lt;/head&gt;</span>
+  <span class="ct">&lt;body&gt;</span>
+    <span class="ct">&lt;h1&gt;</span><span class="cs">مرحباً بك! 👋</span><span class="ct">&lt;/h1&gt;</span>
+  <span class="ct">&lt;/body&gt;</span>
+<span class="ct">&lt;/html&gt;</span></pre>
+    </div>
+  </div>
+</header>
+
+<!-- AI SUPERVISOR -->
+<section class="ai-supervisor-banner">
+  <div class="ai-avatar">🤖</div>
+  <div class="ai-info">
+    <h3>المشرف الذكي <span class="ai-badge">AI</span></h3>
+    <p id="ai-supervisor-msg">مرحباً! أنا هنا أراقب تقدمك وأرشدك في كل خطوة. ابدأ أول درس الآن!</p>
+  </div>
+  <button class="ai-chat-btn" onclick="openCourseChat('html')">💬 تحدث معه</button>
+</section>
+
+<!-- COURSES GRID -->
+<main class="main-content">
+  <h2 class="section-title">اختر دورتك</h2>
+  <div class="courses-grid">
+
+    <!-- HTML Course -->
+    <div class="course-card" id="card-html" onclick="goToCourse('html')">
+      <div class="course-card-bg html-bg"></div>
+      <div class="course-tag">مبتدئ</div>
+      <div class="course-icon">🌐</div>
+      <h3>HTML</h3>
+      <p>HyperText Markup Language</p>
+      <p class="course-desc">أساس كل صفحة ويب. تعلم البنية، العناصر، النماذج، الجداول وأكثر.</p>
+      <div class="course-meta">
+        <span>📚 37 درس</span>
+        <span>⏱ ~8 ساعات</span>
+      </div>
+      <div class="course-progress-wrap">
+        <div class="course-progress-bar">
+          <div class="course-progress-fill html-fill" id="html-prog"></div>
+        </div>
+        <span id="html-prog-text">0%</span>
+      </div>
+      <button class="course-btn">ابدأ الآن ←</button>
+    </div>
+
+    <!-- CSS Course -->
+    <div class="course-card" id="card-css" onclick="goToCourse('css')">
+      <div class="course-card-bg css-bg"></div>
+      <div class="course-tag">متوسط</div>
+      <div class="course-icon">🎨</div>
+      <h3>CSS</h3>
+      <p>Cascading Style Sheets</p>
+      <p class="course-desc">اجعل مواقعك جميلة! تعلم التصميم، الألوان، الـ Flexbox، Grid والأنيميشن.</p>
+      <div class="course-meta">
+        <span>📚 58 درس</span>
+        <span>⏱ ~12 ساعة</span>
+      </div>
+      <div class="course-progress-wrap">
+        <div class="course-progress-bar">
+          <div class="course-progress-fill css-fill" id="css-prog"></div>
+        </div>
+        <span id="css-prog-text">0%</span>
+      </div>
+      <button class="course-btn">ابدأ الآن ←</button>
+    </div>
+
+    <!-- JS Course -->
+    <div class="course-card" id="card-js" onclick="goToCourse('js')">
+      <div class="course-card-bg js-bg"></div>
+      <div class="course-tag">متقدم</div>
+      <div class="course-icon">⚡</div>
+      <h3>JavaScript</h3>
+      <p>The Language of the Web</p>
+      <p class="course-desc">أضف التفاعلية لمواقعك! تعلم المتغيرات، الدوال، DOM، الأحداث والـ API.</p>
+      <div class="course-meta">
+        <span>📚 72 درس</span>
+        <span>⏱ ~18 ساعة</span>
+      </div>
+      <div class="course-progress-wrap">
+        <div class="course-progress-bar">
+          <div class="course-progress-fill js-fill" id="js-prog"></div>
+        </div>
+        <span id="js-prog-text">0%</span>
+      </div>
+      <button class="course-btn">ابدأ الآن ←</button>
+    </div>
+
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <p>صُمِّم وبُرمج بواسطة <strong>Beshoy Milad</strong> &nbsp;|&nbsp; جميع الحقوق محفوظة © 2024</p>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  // Update hero stats from course data
+  document.getElementById('stat-html').textContent = '37';
+  document.getElementById('stat-css').textContent = '58';
+  document.getElementById('stat-js').textContent = '72';
+  updateHomeProgress();
+</script>
+</body>
+</html>

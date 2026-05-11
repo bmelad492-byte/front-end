@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Playground | Beshoy Milad Academy</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* Extra playground tweaks */
+    body { overflow: hidden; }
+    .playground-layout { height: calc(100vh - 130px); }
+    .editors-panel { height: 100%; overflow: hidden; }
+    .editor-wrapper { height: 100%; }
+    .preview-panel { height: 100%; }
+    .code-editor { height: calc(100% - 34px); tab-size: 2; }
+
+    .pg-ai-chat {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 1.5rem;
+      width: 350px;
+      background: var(--surface);
+      border: 1px solid rgba(168,85,247,0.4);
+      border-radius: 16px;
+      z-index: 500;
+      box-shadow: 0 0 40px rgba(168,85,247,0.2);
+      transition: all 0.3s;
+      max-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pg-ai-chat.collapsed { max-height: 56px; overflow: hidden; }
+    .pg-ai-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .pg-ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      min-height: 150px;
+    }
+    .pg-ai-input-row {
+      padding: 0.8rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .pg-ai-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      padding: 0.5rem 0.8rem;
+    }
+    .pg-ai-input:focus { outline: none; border-color: var(--accent-ai); }
+    .pg-send {
+      background: var(--accent-ai);
+      border: none;
+      color: white;
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: var(--font);
+      font-weight: 700;
+    }
+
+    .format-bar {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .fmt-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.2s;
+    }
+    .fmt-btn:hover { color: var(--text); background: var(--surface2); }
+
+    .pg-tabs-bar {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 768px) {
+      .playground-layout { grid-template-columns: 1fr; height: auto; }
+      .editors-panel, .preview-panel { height: 50vh; }
+      .pg-ai-chat { width: calc(100vw - 2rem); left: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- NAV -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="brand-icon">⟨/⟩</span>
+    <div>
+      <span class="brand-name">Beshoy Milad</span>
+      <span class="brand-sub">Academy</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">← الرئيسية</a>
+    <a href="course.html?lang=html" class="nav-link">📚 HTML</a>
+    <a href="course.html?lang=css" class="nav-link">🎨 CSS</a>
+    <a href="course.html?lang=js" class="nav-link">⚡ JS</a>
+  </div>
+</nav>
+
+<!-- PLAYGROUND HEADER -->
+<div class="playground-header">
+  <h2>🧪 Playground</h2>
+  <div class="pg-tabs-bar">
+    <div class="playground-tabs">
+      <button class="playground-tab html-tab active" onclick="switchTab('html')">HTML</button>
+      <button class="playground-tab css-tab" onclick="switchTab('css')">CSS</button>
+      <button class="playground-tab js-tab" onclick="switchTab('js')">JavaScript</button>
+    </div>
+  </div>
+  <button class="run-btn" onclick="runCode()">▶ تشغيل</button>
+  <button class="fmt-btn" onclick="clearAll()" style="font-size:0.8rem">🗑 مسح</button>
+  <button class="fmt-btn" onclick="resetDefault()" style="font-size:0.8rem">↺ إعادة</button>
+  <span style="color:var(--text-muted);font-size:0.8rem;margin-right:auto">by Beshoy Milad</span>
+</div>
+
+<!-- PLAYGROUND LAYOUT -->
+<div class="playground-layout">
+
+  <!-- EDITORS -->
+  <div class="editors-panel">
+
+    <div class="editor-wrapper active" id="editor-html">
+      <div class="editor-label html-label">📄 index.html</div>
+      <textarea class="code-editor" id="code-html" spellcheck="false" placeholder="اكتب HTML هنا..."></textarea>
+    </div>
+
+    <div class="editor-wrapper" id="editor-css">
+      <div class="editor-label css-label">🎨 style.css</div>
+      <textarea class="code-editor" id="code-css" spellcheck="false" placeholder="اكتب CSS هنا..."></textarea>
+    </div>
+
+    <div class="editor-wrapper" id="editor-js">
+      <div class="editor-label js-label">⚡ script.js</div>
+      <textarea class="code-editor" id="code-js" spellcheck="false" placeholder="اكتب JavaScript هنا..."></textarea>
+    </div>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-label">👁 المعاينة المباشرة</div>
+    <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+
+</div>
+
+<!-- AI CHAT FLOATING -->
+<div class="pg-ai-chat" id="pg-ai-chat">
+  <div class="pg-ai-toggle" onclick="togglePgChat()">
+    <span>🤖 مساعد الكود AI</span>
+    <span id="pg-chat-arrow">▼</span>
+  </div>
+  <div class="pg-ai-messages" id="pg-ai-messages">
+    <div class="msg ai">
+      <span class="msg-avatar">🤖</span>
+      <div class="msg-bubble" style="font-size:0.82rem">مرحباً! أنا هنا لمساعدتك في الكود. اسألني عن أي مشكلة أو اطلب مني مراجعة الكود!</div>
+    </div>
+  </div>
+  <div class="pg-ai-input-row">
+    <input class="pg-ai-input" id="pg-ai-input" type="text" placeholder="اسأل عن الكود..." onkeydown="if(event.key==='Enter')sendPgChat()"/>
+    <button class="pg-send" onclick="sendPgChat()">↑</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>صفحتي</title>
+</head>
+<body>
+  <h1>مرحباً! 👋</h1>
+  <p>ابدأ الكتابة هنا...</p>
+</body>
+</html>`;
+
+const DEFAULT_CSS = `body {
+  font-family: Arial, sans-serif;
+  background: #f0f4f8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+h1 {
+  color: #2563eb;
+  text-align: center;
+}`;
+
+const DEFAULT_JS = `// JavaScript Playground
+// اكتب كودك هنا وشوف النتيجة مباشرة!
+
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🚀 الصفحة جاهزة!');
+});`;
+
+// Initialize
+let currentTab = 'html';
+let pgChatOpen = true;
+let pgChatHistory = [];
+
+function init() {
+  document.getElementById('code-html').value = DEFAULT_HTML;
+  document.getElementById('code-css').value = DEFAULT_CSS;
+  document.getElementById('code-js').value = DEFAULT_JS;
+  runCode();
+
+  // Auto-run on change
+  ['code-html', 'code-css', 'code-js'].forEach(id => {
+    const el = document.getElementById(id);
+    let timer;
+    el.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(runCode, 800);
+    });
+    // Tab key support
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = el.selectionStart, end = el.selectionEnd;
+        el.value = el.value.substring(0, s) + '  ' + el.value.substring(end);
+        el.selectionStart = el.selectionEnd = s + 2;
+      }
+    });
+  });
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.playground-tab').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.${tab}-tab`).classList.add('active');
+  document.querySelectorAll('.editor-wrapper').forEach(w => w.classList.remove('active'));
+  document.getElementById(`editor-${tab}`).classList.add('active');
+}
+
+function runCode() {
+  const html = document.getElementById('code-html').value;
+  const css = document.getElementById('code-css').value;
+  const js = document.getElementById('code-js').value;
+
+  const combined = html.replace('</head>', `<style>${css}</style></head>`)
+                       .replace('</body>', `<script>${js}<\/script></body>`);
+
+  const iframe = document.getElementById('preview-iframe');
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open();
+  doc.write(combined);
+  doc.close();
+}
+
+function clearAll() {
+  if (!confirm('هل تريد مسح كل الكود؟')) return;
+  document.getElementById('code-html').value = '';
+  document.getElementById('code-css').value = '';
+  document.getElementById('code-js').value = '';
+  runCode();
+}
+
+function resetDefault() {
+  document.getElementById('code-html').value = DEFAULT_HTML;
+  document.getElementById('code-css').value = DEFAULT_CSS;
+  document.getElementById('code-js').value = DEFAULT_JS;
+  runCode();
+}
+
+function togglePgChat() {
+  pgChatOpen = !pgChatOpen;
+  document.getElementById('pg-ai-chat').classList.toggle('collapsed', !pgChatOpen);
+  document.getElementById('pg-chat-arrow').textContent = pgChatOpen ? '▼' : '▲';
+}
+
+async function sendPgChat() {
+  const input = document.getElementById('pg-ai-input');
+  const messages = document.getElementById('pg-ai-messages');
+  const msg = input?.value?.trim();
+  if (!msg) return;
+  input.value = '';
+
+  messages.innerHTML += `<div class="msg user"><span class="msg-avatar">👤</span><div class="msg-bubble" style="font-size:0.82rem">${escHtml(msg)}</div></div>`;
+
+  const typingId = 'typ-' + Date.now();
+  messages.innerHTML += `<div class="msg ai" id="${typingId}"><span class="msg-avatar">🤖</span><div class="msg-bubble" style="font-size:0.82rem"><div class="ai-typing">يفكر<div class="typing-dots"><span></span><span></span><span></span></div></div></div></div>`;
+  messages.scrollTop = messages.scrollHeight;
+
+  const html = document.getElementById('code-html').value.substring(0, 500);
+  const css = document.getElementById('code-css').value.substring(0, 500);
+  const js = document.getElementById('code-js').value.substring(0, 500);
+
+  const systemPrompt = `أنت مساعد برمجة في Playground لـ "Beshoy Milad Academy". المستخدم لديه هذا الكود:
+HTML: ${html}
+CSS: ${css}
+JS: ${js}
+ساعده باللغة العربية. كن موجزاً ومفيداً. إذا طلب كود، اعطه كوداً صحيحاً.`;
+
+  pgChatHistory.push({ role: 'user', content: msg });
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: pgChatHistory
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content?.map(b => b.text || '').join('') || 'عذراً، لم أتمكن من الرد.';
+    pgChatHistory.push({ role: 'assistant', content: reply });
+    document.getElementById(typingId)?.remove();
+    messages.innerHTML += `<div class="msg ai"><span class="msg-avatar">🤖</span><div class="msg-bubble" style="font-size:0.82rem">${reply.replace(/\n/g,'<br>')}</div></div>`;
+  } catch {
+    document.getElementById(typingId)?.remove();
+    messages.innerHTML += `<div class="msg ai"><span class="msg-avatar">🤖</span><div class="msg-bubble" style="color:var(--red);font-size:0.82rem">خطأ في الاتصال. تحقق من API.</div></div>`;
+  }
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Keyboard shortcut: Ctrl+Enter = Run
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runCode();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

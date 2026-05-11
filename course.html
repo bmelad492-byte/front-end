@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>الدورة | Beshoy Milad Academy</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- NOTIFICATION PANEL -->
+<div id="notification-panel" class="notification-panel hidden">
+  <div class="notif-header">
+    <span>🤖 المشرف الذكي</span>
+    <button onclick="closeNotif()">✕</button>
+  </div>
+  <div class="notif-body" id="notif-body"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- NAV -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="brand-icon">⟨/⟩</span>
+    <div>
+      <span class="brand-name">Beshoy Milad</span>
+      <span class="brand-sub">Academy</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">← الرئيسية</a>
+    <a href="playground.html" class="nav-link">🧪 Playground</a>
+    <button class="notif-btn" onclick="toggleAIPanel()">
+      <span class="notif-dot active" id="notif-dot"></span>
+      🔔 المشرف AI
+    </button>
+  </div>
+  <div class="progress-badge">
+    <span id="total-progress-text">تقدمك: 0%</span>
+    <div class="progress-mini">
+      <div class="progress-mini-fill" id="total-progress-bar"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- COURSE PAGE -->
+<div class="course-page">
+
+  <!-- SIDEBAR -->
+  <aside class="course-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">دورة</div>
+      <div class="sidebar-course-name" id="sidebar-course-name">...</div>
+      <div style="margin-top:0.8rem">
+        <div class="course-progress-wrap">
+          <div class="course-progress-bar">
+            <div class="course-progress-fill" id="sidebar-prog-fill"></div>
+          </div>
+          <span id="sidebar-prog-text" style="font-size:0.75rem;color:var(--text-muted);font-family:var(--mono)">0%</span>
+        </div>
+      </div>
+    </div>
+    <div class="lessons-list" id="lessons-list">
+      <!-- populated by JS -->
+    </div>
+  </aside>
+
+  <!-- LESSON CONTENT -->
+  <div class="lesson-content-area" id="lesson-content-area">
+    <!-- populated by JS -->
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+// ─── COURSE PAGE LOGIC ──────────────────────────────────────
+const params = new URLSearchParams(window.location.search);
+let currentCourse = params.get('lang') || 'html';
+let currentLesson = parseInt(params.get('lesson') || '1');
+let chatHistory = [];
+
+if (!['html', 'css', 'js'].includes(currentCourse)) currentCourse = 'html';
+
+const course = COURSES[currentCourse];
+
+// Update sidebar title & color
+const courseColors = { html: 'html-fill', css: 'css-fill', js: 'js-fill' };
+document.title = `دورة ${course.name} | Beshoy Milad Academy`;
+
+function init() {
+  renderSidebar();
+  loadLesson(currentLesson);
+  updateCourseProgress();
+
+  if (params.get('chat') === '1') {
+    setTimeout(() => {
+      const chatArea = document.querySelector('.ai-chat-section');
+      if (chatArea) chatArea.scrollIntoView({ behavior: 'smooth' });
+    }, 500);
+  }
+}
+
+function renderSidebar() {
+  document.getElementById('sidebar-course-name').textContent = `${course.icon} ${course.name}`;
+  const fill = document.getElementById('sidebar-prog-fill');
+  if (fill) fill.className = `course-progress-fill ${courseColors[currentCourse]}`;
+
+  const list = document.getElementById('lessons-list');
+  list.innerHTML = course.lessons.map(lesson => {
+    const state = getLessonState(currentCourse, lesson.id);
+    const unlocked = isLessonUnlocked(currentCourse, lesson.id);
+    const isActive = lesson.id === currentLesson;
+    let statusIcon = unlocked ? (state.taskDone ? '✅' : '○') : '🔒';
+    let cls = 'lesson-item';
+    if (isActive) cls += ' active';
+    if (!unlocked) cls += ' locked';
+
+    return `<div class="${cls}" onclick="onLessonClick(${lesson.id})">
+      <span class="lesson-num">${String(lesson.id).padStart(2,'0')}</span>
+      <span class="lesson-name">${lesson.title}</span>
+      <span class="lesson-status">${statusIcon}</span>
+    </div>`;
+  }).join('');
+}
+
+function onLessonClick(id) {
+  if (!isLessonUnlocked(currentCourse, id)) {
+    showToast('🔒 أكمل تاسك الدرس السابق أولاً لفتح هذا الدرس!', 'err');
+    return;
+  }
+  loadLesson(id);
+}
+
+function loadLesson(id) {
+  currentLesson = id;
+  const lesson = course.lessons.find(l => l.id === id);
+  if (!lesson) return;
+
+  const state = getLessonState(currentCourse, id);
+  const content = document.getElementById('lesson-content-area');
+
+  content.innerHTML = `
+    <div class="lesson-header">
+      <div class="lesson-num-badge">${course.icon} ${course.name} · الدرس ${id} من ${course.total}</div>
+      <h2>${lesson.title}</h2>
+      <p>اقرأ الشرح بتمعن، ثم حلّ المهمة لفتح الدرس التالي.</p>
+    </div>
+
+    <div class="lesson-body">${lesson.content}</div>
+
+    <div class="task-section">
+      <div class="task-header">
+        <span style="font-size:1.5rem">📝</span>
+        <h3>المهمة</h3>
+        <span class="task-badge">إلزامي لفتح الدرس التالي</span>
+      </div>
+      <p class="task-desc">${lesson.task}</p>
+      <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:1rem">💡 تلميح: <code style="font-family:var(--mono);background:var(--surface2);padding:2px 6px;border-radius:4px">${lesson.taskHint}</code></p>
+      <textarea class="task-input" id="task-input" placeholder="اكتب إجابتك أو كودك هنا..." ${state.taskDone ? 'disabled' : ''}>${state.answer || ''}</textarea>
+      <div class="task-feedback" id="task-feedback"></div>
+      ${state.taskDone
+        ? `<div class="task-feedback show ok">✅ أحسنت! لقد أكملت هذه المهمة بنجاح.</div>`
+        : `<button class="task-submit-btn" onclick="submitTask(${id})">✅ تحقق من الإجابة</button>`
+      }
+      <button class="next-lesson-btn ${state.taskDone && id < course.total ? 'show' : ''}" id="next-btn" onclick="loadLesson(${id + 1})">
+        الدرس التالي: ${course.lessons[id] ? course.lessons[id].title : '...'} ←
+      </button>
+      ${id === course.total && state.taskDone ? `<div style="text-align:center;padding:2rem;background:linear-gradient(135deg,rgba(34,197,94,0.1),rgba(0,212,255,0.1));border:1px solid var(--green);border-radius:16px;margin-top:1.5rem"><div style="font-size:3rem">🏆</div><h3 style="color:var(--green);margin:0.5rem 0">مبروك! أكملت دورة ${course.name} بالكامل!</h3><p style="color:var(--text-muted)">أنت الآن مؤهل للانتقال للدورة التالية.</p><a href="index.html" style="display:inline-block;margin-top:1rem;background:linear-gradient(135deg,var(--green),#16a34a);color:white;padding:0.8rem 2rem;border-radius:10px;text-decoration:none;font-weight:700">← العودة للرئيسية</a></div>` : ''}
+    </div>
+
+    <!-- AI CHAT -->
+    <div class="ai-chat-section" id="ai-chat-section">
+      <div class="ai-chat-header">
+        <span style="font-size:1.5rem">🤖</span>
+        <span>اسأل المشرف الذكي عن "${lesson.title}"</span>
+        <span class="ai-badge" style="margin-right:auto">AI</span>
+      </div>
+      <div class="ai-chat-messages" id="chat-messages">
+        <div class="msg ai">
+          <span class="msg-avatar">🤖</span>
+          <div class="msg-bubble">مرحباً! أنا هنا لمساعدتك في فهم درس "<strong>${lesson.title}</strong>". اسألني أي سؤال!</div>
+        </div>
+      </div>
+      <div class="ai-chat-input-area">
+        <input class="ai-chat-input" id="chat-input" type="text" placeholder="اكتب سؤالك هنا..." onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button class="ai-send-btn" id="send-btn" onclick="sendChat()">إرسال ↑</button>
+      </div>
+    </div>
+  `;
+
+  // Copy buttons
+  document.querySelectorAll('.code-block').forEach(block => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.textContent = 'نسخ';
+    btn.onclick = () => {
+      navigator.clipboard.writeText(block.innerText.replace('نسخ', '').trim());
+      btn.textContent = '✓ تم';
+      setTimeout(() => btn.textContent = 'نسخ', 1500);
+    };
+    block.style.position = 'relative';
+    block.appendChild(btn);
+  });
+
+  renderSidebar();
+  updateCourseProgress();
+}
+
+function submitTask(lessonId) {
+  const input = document.getElementById('task-input');
+  const feedback = document.getElementById('task-feedback');
+  const answer = input?.value?.trim();
+
+  if (!answer || answer.length < 5) {
+    feedback.className = 'task-feedback show err';
+    feedback.innerHTML = '❌ يرجى كتابة إجابة أكثر تفصيلاً. لا تترك الحقل فارغاً!';
+    return;
+  }
+
+  // AI-powered validation via Claude API
+  feedback.className = 'task-feedback show';
+  feedback.innerHTML = '<div class="ai-typing">🤖 جاري التحقق من إجابتك... <div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  document.querySelector('.task-submit-btn').disabled = true;
+
+  const lesson = course.lessons.find(l => l.id === lessonId);
+  callClaudeAPI(`أنت مُدرّس برمجة عربي. المهمة كانت: "${lesson.task}". إجابة الطالب: "${answer}". هل الإجابة مقبولة ومعقولة لدرجة ما؟ رد بـ: نعم أو لا، ثم تعليق تشجيعي أو توجيهي مختصر باللغة العربية (3-4 جمل). لا تكن صارماً جداً. أي محاولة جادة مقبولة.`, [])
+    .then(resp => {
+      const accepted = resp.toLowerCase().includes('نعم') || resp.toLowerCase().includes('yes') || resp.toLowerCase().includes('مقبول') || resp.toLowerCase().includes('صح');
+      if (accepted) {
+        setLessonState(currentCourse, lessonId, { taskDone: true, answer });
+        feedback.className = 'task-feedback show ok';
+        feedback.innerHTML = `✅ ${resp}`;
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn && lessonId < course.total) nextBtn.classList.add('show');
+        showToast('🎉 أحسنت! الدرس التالي مفتوح!');
+        renderSidebar();
+        updateCourseProgress();
+        triggerAINotification(lessonId);
+      } else {
+        feedback.className = 'task-feedback show err';
+        feedback.innerHTML = `❌ ${resp}`;
+        document.querySelector('.task-submit-btn').disabled = false;
+      }
+    })
+    .catch(() => {
+      // Fallback: accept any non-empty answer
+      setLessonState(currentCourse, lessonId, { taskDone: true, answer });
+      feedback.className = 'task-feedback show ok';
+      feedback.innerHTML = '✅ أحسنت! إجابتك مقبولة. استمر في التعلم!';
+      const nextBtn = document.getElementById('next-btn');
+      if (nextBtn && lessonId < course.total) nextBtn.classList.add('show');
+      showToast('🎉 أحسنت! الدرس التالي مفتوح!');
+      renderSidebar();
+      updateCourseProgress();
+    });
+}
+
+function triggerAINotification(lessonId) {
+  const dot = document.getElementById('notif-dot');
+  if (dot) dot.classList.add('active');
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const messages = document.getElementById('chat-messages');
+  const sendBtn = document.getElementById('send-btn');
+  const msg = input?.value?.trim();
+  if (!msg) return;
+
+  // Add user message
+  input.value = '';
+  sendBtn.disabled = true;
+  messages.innerHTML += `<div class="msg user"><span class="msg-avatar">👤</span><div class="msg-bubble">${escHtml(msg)}</div></div>`;
+
+  // Add typing indicator
+  const typingId = 'typing-' + Date.now();
+  messages.innerHTML += `<div class="msg ai" id="${typingId}"><span class="msg-avatar">🤖</span><div class="msg-bubble"><div class="ai-typing">يفكر<div class="typing-dots"><span></span><span></span><span></span></div></div></div></div>`;
+  messages.scrollTop = messages.scrollHeight;
+
+  const lesson = course.lessons.find(l => l.id === currentLesson);
+  const systemPrompt = `أنت مشرف ذكي لأكاديمية "Beshoy Milad" لتعليم البرمجة. أنت تساعد الطلاب في فهم دروس ${course.name}. الدرس الحالي: "${lesson?.title}". أجب بالعربية بأسلوب تعليمي واضح ومحفز. أضف أمثلة كود عند الحاجة.`;
+
+  chatHistory.push({ role: 'user', content: msg });
+
+  try {
+    const reply = await callClaudeAPI(systemPrompt, chatHistory);
+    chatHistory.push({ role: 'assistant', content: reply });
+    document.getElementById(typingId)?.remove();
+    messages.innerHTML += `<div class="msg ai"><span class="msg-avatar">🤖</span><div class="msg-bubble">${reply.replace(/\n/g, '<br>')}</div></div>`;
+  } catch (e) {
+    document.getElementById(typingId)?.remove();
+    messages.innerHTML += `<div class="msg ai"><span class="msg-avatar">🤖</span><div class="msg-bubble" style="color:var(--red)">عذراً، حدث خطأ. تحقق من الاتصال وحاول مجدداً.</div></div>`;
+  }
+
+  messages.scrollTop = messages.scrollHeight;
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+async function callClaudeAPI(systemPrompt, history) {
+  const messages = history.length > 0
+    ? history
+    : [{ role: 'user', content: systemPrompt }];
+
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1000,
+    system: history.length > 0 ? systemPrompt : undefined,
+    messages: history.length > 0 ? messages : [{ role: 'user', content: systemPrompt }]
+  };
+
+  if (history.length === 0) {
+    delete body.system;
+  }
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content?.map(b => b.text || '').join('') || '';
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateCourseProgress() {
+  const p = getCourseProgress(currentCourse);
+  const fill = document.getElementById('sidebar-prog-fill');
+  const text = document.getElementById('sidebar-prog-text');
+  if (fill) fill.style.width = p.pct + '%';
+  if (text) text.textContent = p.pct + '%';
+
+  const bar = document.getElementById('total-progress-bar');
+  const txt = document.getElementById('total-progress-text');
+  if (bar) bar.style.width = p.pct + '%';
+  if (txt) txt.textContent = `تقدمك: ${p.pct}%`;
+}
+
+init();
+</script>
+</body>
+</html>
